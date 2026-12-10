@@ -10,7 +10,7 @@
 [![Keep a Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-orange.svg)](CHANGELOG.md)
 [![License: CC BY 4.0](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey.svg)](LICENSE)
 
-Monthly sales of **50 oil products in Portugal**, in tonnes, **1995m1–2026m9**,
+Monthly sales of **50 oil products in Portugal**, in tonnes, **1995m1–2026m10**,
 compiled from the statistics published by DGEG (Direção-Geral de Energia e
 Geologia), plus a small, typed Python package that keeps the dataset current.
 
@@ -18,10 +18,10 @@ Geologia), plus a small, typed Python package that keeps the dataset current.
 
 | File | Shape | Contents |
 |---|---|---|
-| [`oil_products_timeseries.csv`](outputs/oil_products_timeseries.csv) · [`.xlsx`](outputs/oil_products_timeseries.xlsx) | 381 × 51 | Full monthly time series: `period` + one column per product, gap-free from 1995m1 |
-| [`oil_products_timeseries_sa.csv`](outputs/oil_products_timeseries_sa.csv) · [`.xlsx`](outputs/oil_products_timeseries_sa.xlsx) | 381 × 51 | The same series **seasonally adjusted** (STL); blank for products too short or irregular to adjust |
-| [`oil_products_wide.csv`](outputs/oil_products_wide.csv) · [`.xlsx`](outputs/oil_products_wide.xlsx) | 381 × 52 | Same as the time series, with an ISO `date_monthly` column as well |
-| [`oil_products_panel.csv`](outputs/oil_products_panel.csv) | 13,152 × 7 | Long panel: one row per product × month |
+| [`oil_products_timeseries.csv`](outputs/oil_products_timeseries.csv) · [`.xlsx`](outputs/oil_products_timeseries.xlsx) | 382 × 51 | Full monthly time series: `period` + one column per product, gap-free from 1995m1 |
+| [`oil_products_timeseries_sa.csv`](outputs/oil_products_timeseries_sa.csv) · [`.xlsx`](outputs/oil_products_timeseries_sa.xlsx) | 382 × 51 | The same series **seasonally adjusted** (STL); blank for products too short or irregular to adjust |
+| [`oil_products_wide.csv`](outputs/oil_products_wide.csv) · [`.xlsx`](outputs/oil_products_wide.xlsx) | 382 × 52 | Same as the time series, with an ISO `date_monthly` column as well |
+| [`oil_products_panel.csv`](outputs/oil_products_panel.csv) | 13,184 × 7 | Long panel: one row per product × month |
 
 Every column, unit and aggregate is described in the
 [data dictionary](DATA_DICTIONARY.md). Some columns are totals of others
@@ -95,7 +95,7 @@ build(also_to=["../my_folder"])
 uv run dgeg-fuelsales refresh                      # download + update + build
 uv run dgeg-fuelsales download                     # newest DGEG file -> data/raw/dgeg/
 uv run dgeg-fuelsales update                       # download, then add months to the workbook
-uv run dgeg-fuelsales update --file data/raw/dgeg/dgeg-omn-2026-09.xlsx
+uv run dgeg-fuelsales update --file data/raw/dgeg/dgeg-omn-2026-10.xlsx
 uv run dgeg-fuelsales build                        # rebuild outputs/ from the workbook
 uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workbook there
 ```
@@ -171,7 +171,7 @@ If you use this dataset, please cite it (see [CITATION.cff](CITATION.cff);
 GitHub renders a "Cite this repository" button):
 
 > Morão, H. (2026). *DGEG fuel sales dataset: monthly oil-product sales in
-> Portugal, 1995m1–2026m9* (v1.3.1) [Data set].
+> Portugal, 1995m1–2026m10* (v1.4.0) [Data set].
 > https://github.com/hmorao95/dgeg_fuelsales_dataset
 
 Please also cite the original source, DGEG.
