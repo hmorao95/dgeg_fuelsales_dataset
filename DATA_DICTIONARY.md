@@ -5,7 +5,7 @@ Applies to `outputs/oil_products_panel.csv`, `outputs/oil_products_wide.*`,
 
 ## Panel file (`oil_products_panel.csv`)
 
-Long format: one row per product × month (13,152 rows, 50 products).
+Long format: one row per product × month (13,184 rows, 50 products).
 
 | Column | Description |
 |---|---|
@@ -24,10 +24,10 @@ Panel index: (`product_id`, `date_monthly`).
 
 | Column | Description |
 |---|---|
-| `period` | Month as `YYYYmM`, e.g. `1995m1`, `2026m9`. |
+| `period` | Month as `YYYYmM`, e.g. `1995m1`, `2026m10`. |
 | `date_monthly` | First day of the month, ISO date `YYYY-MM-01` (wide files only). |
 
-Coverage: **1995m1 – 2026m9**, monthly. `oil_products_timeseries.*` has a
+Coverage: **1995m1 – 2026m10**, monthly. `oil_products_timeseries.*` has a
 gap-free monthly index; blank cells mean the product had no reported sales that month.
 
 ## Seasonally adjusted file (`oil_products_timeseries_sa.*`)
@@ -43,7 +43,7 @@ with each product's sales seasonally adjusted:
 - **Not adjusted (blank column):** products with less than 36 months of data, a
   gap, or a month at zero, and products whose adjusted annual totals differ from
   the original's by more than 5% (median over full years). With data to
-  2026m9, 31 of 50 products are adjusted.
+  2026m10, 31 of 50 products are adjusted.
 - **Not included:** trading-day and Easter effects. These are left in the series.
 - **Revisions:** the whole history is re-estimated at every update, so past
   adjusted values change slightly when DGEG publishes a new month.
