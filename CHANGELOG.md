@@ -8,6 +8,8 @@ updates (new months from DGEG) are minor versions.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-10
+
 ### Changed
 
 - LICENSE and README: CC BY 4.0 now covers the author's own work only (code,
@@ -118,7 +120,8 @@ updates (new months from DGEG) are minor versions.
   panel and a wide table, with the raw DGEG and Eurostat files, a data
   dictionary, a CC BY 4.0 license and `CITATION.cff`.
 
-[Unreleased]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/hmorao95/dgeg_fuelsales_dataset/compare/c4cd6a6...v1.2.0
