@@ -8,6 +8,16 @@ updates (new months from DGEG) are minor versions.
 
 ## [Unreleased]
 
+### Changed
+
+- LICENSE and README: CC BY 4.0 now covers the author's own work only (code,
+  documentation, the compiled dataset and the series it derives), not DGEG's
+  figures or the DGEG files in `data/raw/dgeg/`. DGEG publishes no licence; the
+  reuse of its statistics rests on Lei n.º 26/2016 as amended by Lei n.º
+  68/2021 (articles 19.º, 21.º and 23.º): free reuse, commercial or not,
+  provided DGEG and the date of its last update are cited and the figures are
+  not altered. Eurostat extracts are reused under Eurostat's own policy.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
