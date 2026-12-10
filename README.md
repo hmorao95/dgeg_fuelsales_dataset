@@ -183,6 +183,20 @@ Underlying statistics © DGEG — Direção-Geral de Energia e Geologia (Portuga
 2026 figures are provisional. Eurostat extracts under `data/raw/eurostat/` are
 auxiliary and not part of the outputs.
 
-This dataset and code are released under
-[CC BY 4.0](LICENSE). This is an independent project, not affiliated with or
-endorsed by DGEG.
+The code, the documentation, the compiled dataset and the series it derives
+(such as the seasonally adjusted ones) are released under
+[CC BY 4.0](LICENSE). The licence does not extend to DGEG's figures or to the
+DGEG files in `data/raw/dgeg/`. DGEG publishes no licence for its statistics;
+their reuse rests on the Portuguese law on reusing public-sector information,
+Lei n.º 26/2016 as amended by Lei n.º 68/2021:
+
+- documents that a public body publishes online may be reused for commercial
+  or non-commercial purposes, free of charge, without asking for permission
+  (articles 19.º(1), 21.º(1) and 23.º(3)(a));
+- whoever reuses them must cite the source and the date of the last update, and
+  must not alter the information or distort its meaning (article 19.º(5)).
+
+So when you reuse the data, cite DGEG and the DGEG release the figures come
+from (the last month covered, as in the citation above), as well as this
+repository. This is an independent project, not affiliated with or endorsed by
+DGEG.

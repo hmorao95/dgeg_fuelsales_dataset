@@ -1,7 +1,11 @@
 Attribution 4.0 International (CC BY 4.0)
 
-This dataset and accompanying code are licensed under the Creative Commons
-Attribution 4.0 International License (CC BY 4.0).
+The author's own work in this repository is licensed under the Creative
+Commons Attribution 4.0 International License (CC BY 4.0): the code, the
+documentation, the compiled dataset (the workbook and the files in outputs/,
+as a compilation) and the series it derives, such as the seasonally adjusted
+ones. The licence does not extend to the underlying statistics,
+which are DGEG's and Eurostat's (see "Source data" below).
 
 You are free to:
 
@@ -34,9 +38,22 @@ The full legal code is available at:
 https://creativecommons.org/licenses/by/4.0/legalcode
 
 -------------------------------------------------------------------------------
-Source data attribution
+Source data
 -------------------------------------------------------------------------------
 
-Underlying statistics are published by DGEG — Direção-Geral de Energia e
-Geologia (Portugal), and by Eurostat. Please cite the original sources when
-reusing the data, in addition to this repository.
+The underlying statistics are published by DGEG — Direção-Geral de Energia e
+Geologia (Portugal). The files in data/raw/dgeg/ are DGEG's, as downloaded.
+DGEG publishes no licence for these statistics. Their reuse rests on the
+Portuguese law on reusing public-sector information, Lei n.º 26/2016 as
+amended by Lei n.º 68/2021: documents that a public body publishes online may
+be reused for commercial or non-commercial purposes, free of charge, without
+asking for permission (articles 19.º(1), 21.º(1) and 23.º(3)(a)). Whoever
+reuses them must cite the source and the date of the last update, and must
+not alter the information or distort its meaning (article 19.º(5)).
+
+The Eurostat extracts in data/raw/eurostat/ are Eurostat's and are reused
+under Eurostat's own reuse policy. They are auxiliary and not part of the
+outputs.
+
+When you reuse the data, cite DGEG and the DGEG release the figures come from
+(the last month covered), as well as this repository.
