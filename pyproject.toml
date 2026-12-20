@@ -67,8 +67,8 @@ packages = ["src/dgeg_fuelsales"]
 # --------------------------------------------------------------------------- #
 [tool.codespell]
 skip = "*.lock,.git,.venv,*.csv,*.xlsx,*.xls"
-# Portuguese product and month names from the DGEG files, not typos.
-ignore-words-list = "setores,marcado,parafinas,solventes,asfaltos,propano,butano,abril"
+# Portuguese words from the DGEG files and data/processed/notas.txt, not typos.
+ignore-words-list = "setores,marcado,parafinas,solventes,asfaltos,propano,butano,abril,nome"
 
 # --------------------------------------------------------------------------- #
 # interrogate (docstring coverage)

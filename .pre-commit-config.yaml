@@ -22,11 +22,12 @@ repos:
       - id: codespell
         additional_dependencies: ["tomli"]
 
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.18.2
+  # mypy runs through uv against this project's environment, so it uses the
+  # locked version, the project's own stubs and the pyproject config.
+  - repo: local
     hooks:
       - id: mypy
-        additional_dependencies:
-          - pandas-stubs
-          - types-openpyxl
-          - types-requests
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        pass_filenames: false
