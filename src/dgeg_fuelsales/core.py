@@ -1116,7 +1116,7 @@ class _Cli:
         """
         configure_logging(_log, log_level, log_file)
 
-    def download(self, dest: str = str(DEFAULT_RAW_DIR)) -> str:  # ruff: ignore[no-self-use] - Fire needs methods
+    def download(self, dest: str = str(DEFAULT_RAW_DIR)) -> str:  # ruff: ignore[unused-self] - Fire needs methods
         """
         Download the newest DGEG monthly sales file.
 
@@ -1128,7 +1128,7 @@ class _Cli:
         """
         return str(download_latest(dest))
 
-    def update(  # ruff: ignore[no-self-use] - Fire needs methods
+    def update(  # ruff: ignore[unused-self] - Fire needs methods
         self,
         file: str | None = None,
         workbook: str = str(DEFAULT_WORKBOOK),
@@ -1149,7 +1149,7 @@ class _Cli:
         path = Path(file) if file else download_latest(dest)
         return _describe_update(update_workbook(read_dgeg_file(path), workbook))
 
-    def build(  # ruff: ignore[no-self-use] - Fire needs methods
+    def build(  # ruff: ignore[unused-self] - Fire needs methods
         self,
         workbook: str = str(DEFAULT_WORKBOOK),
         outputs: str = str(DEFAULT_OUTPUTS),
