@@ -140,7 +140,7 @@ with each product's sales seasonally adjusted:
 ### Biofuels
 | Column | English | Notes |
 |---|---|---|
-| `Biocombustíveis` ⓐ | Biofuels | aggregate total |
+| `Biocombustíveis` ⓐ | Biofuels | aggregate total; in DGEG's files it leaves out B10, B15 and B20 (2009–2010) and bioethanol (2013) |
 | `Biodiesel` | Biodiesel (generic) | |
 | `Biodiesel incorporado no gasóleo` | Biodiesel blended into diesel | |
 | `Biodiesel fornecido diretamente ao mercado` | Biodiesel supplied directly to market | |

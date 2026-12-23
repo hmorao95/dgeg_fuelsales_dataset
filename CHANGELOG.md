@@ -52,6 +52,14 @@ updates (new months from DGEG) are minor versions.
 - `download_updates`, which downloads every DGEG file the workbook needs;
   `download_latest` still fetches only the newest.
 - `build` warns when a month between the first and the last has no data.
+- The documentation site serves the files in `outputs/` at fixed addresses, such
+  as `https://hmorao95.github.io/dgeg_fuelsales_dataset/oil_products_timeseries.csv`,
+  in their current version on `main`.
+- DGEG's 2021 and 2024 files (`dgeg-omn-2021-20230731.xlsx` and
+  `dgeg-omn-2024-12.xlsx`) in `data/raw/dgeg/`, which had no source file for
+  those years. The dataset already agrees with both.
+- The data dictionary notes which biofuels DGEG's *Biocombustíveis* total leaves
+  out in 2009, 2010 and 2013.
 
 ## [1.4.0] - 2026-12-10
 

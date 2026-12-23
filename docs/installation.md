@@ -1,6 +1,7 @@
 # Installation
 
 The data files need no installation: download them from the
+[home page](index.md) of this site or from the
 [`outputs/`](https://github.com/hmorao95/dgeg_fuelsales_dataset/tree/main/outputs)
 folder of the repository.
 

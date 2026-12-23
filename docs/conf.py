@@ -38,6 +38,9 @@ intersphinx_mapping = {
 }
 
 html_theme = "pydata_sphinx_theme"
+# Publish the dataset with the site: every file in outputs/ is copied to the
+# site root, so each deployment serves the files committed on main.
+html_extra_path = ["../outputs"]
 html_title = "dgeg-fuelsales"
 html_theme_options = {
     "github_url": "https://github.com/hmorao95/dgeg_fuelsales_dataset",

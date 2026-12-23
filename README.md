@@ -23,6 +23,11 @@ Geologia), plus a small, typed Python package that keeps the dataset current.
 | [`oil_products_wide.csv`](outputs/oil_products_wide.csv) · [`.xlsx`](outputs/oil_products_wide.xlsx) | 382 × 52 | Same as the time series, with an ISO `date_monthly` column as well |
 | [`oil_products_panel.csv`](outputs/oil_products_panel.csv) | 13,184 × 7 | Long panel: one row per product × month |
 
+The [documentation site](https://hmorao95.github.io/dgeg_fuelsales_dataset/) serves the same files
+at fixed addresses, e.g.
+`https://hmorao95.github.io/dgeg_fuelsales_dataset/oil_products_timeseries.csv`,
+always in their current version on `main`.
+
 Every column, unit and aggregate is described in the
 [data dictionary](DATA_DICTIONARY.md). Some columns are totals of others
 (e.g. *Mercado de Aviação* = *Gasolina de aviação* + *Jet*); don't add them
