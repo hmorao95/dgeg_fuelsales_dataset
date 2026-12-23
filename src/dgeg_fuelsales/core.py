@@ -12,7 +12,9 @@ This module keeps a long-run copy of those figures in a source workbook,
 ``data/processed/dataset_fuel_sales.xlsx`` (one sheet per year from 1995, one
 column per product), and turns it into the published dataset. Concretely:
 
-  * :func:`download_latest` finds the newest DGEG file on the page and saves it,
+  * :func:`download_latest` finds the newest DGEG file on the page and saves it;
+    :func:`download_updates` also saves the file of an earlier year whose
+    months the workbook lacks,
   * :func:`read_dgeg_file` parses one DGEG file into its published months,
     mapping each report row to a workbook column by product name,
   * :func:`update_workbook` writes those months into the year's sheet and
@@ -31,12 +33,12 @@ Data source:
 Example:
     >>> from dgeg_fuelsales import (
     ...     build,
-    ...     download_latest,
+    ...     download_updates,
     ...     read_dgeg_file,
     ...     update_workbook,
     ... )
-    >>> path = download_latest()  # newest dgeg-omn-YYYY-MM.xlsx into data/raw/dgeg/
-    >>> update_workbook(read_dgeg_file(path))  # add new months to the workbook
+    >>> for path in download_updates():  # dgeg-omn-YYYY-MM.xlsx into data/raw/dgeg/
+    ...     update_workbook(read_dgeg_file(path))  # add new months to the workbook
     >>> build()  # rebuild everything in outputs/
 
 Command line:
@@ -53,7 +55,6 @@ import re  # Parses DGEG links, row labels and workbook formulas.
 import shutil  # Copies finished files to extra folders (--also-to).
 import time  # Waits between download retries.
 from dataclasses import dataclass  # Builds the immutable result types.
-from operator import itemgetter  # Sorts DGEG links by (year, month).
 from pathlib import Path  # Cross-platform filesystem paths.
 from typing import TYPE_CHECKING  # Typing-only imports below.
 
@@ -88,6 +89,7 @@ __all__ = [
     "UpdateResult",
     "build",
     "download_latest",
+    "download_updates",
     "latest_file_url",
     "main",
     "read_dgeg_file",
@@ -199,8 +201,13 @@ _PRODUCTS_PER_FILE = 32
 #: One signed term of a workbook formula: ``SUM(B2:D2)`` or a cell like ``Y2``.
 _TERM = re.compile(r"([+-]?)(SUM\(([A-Z]+\d+:[A-Z]+\d+)\)|[A-Z]+\d+)")
 
-#: Link to a yearly DGEG file on the "Vendas mensais" page.
-_FILE_LINK = re.compile(r'href="(/media/[^"]+/dgeg-omn-(\d{4})-(\d{2})\.xlsx)"')
+#: Link to a yearly DGEG file on the "Vendas mensais" page: path, year, last
+#: month and revision date. DGEG adds the date to some corrected files
+#: (``dgeg-omn-2022-12_v20250305.xlsx``) and leaves the month out of others
+#: (``dgeg-omn-2021-20230731.xlsx``, a full year).
+_FILE_LINK = re.compile(
+    r'href="(/media/[^"]+/dgeg-omn-(\d{4})(?:-(\d{2}))?(?:[-_]v?(\d{8}))?\.xlsx)"'
+)
 
 #: Browser-like User-Agent; the DGEG site serves the page either way, but this
 #: keeps requests looking like an ordinary visit.
@@ -363,6 +370,33 @@ def _fetch(http: requests.Session, url: str) -> bytes:
     return response.content
 
 
+def _yearly_urls(html: str) -> dict[int, str]:
+    """
+    Find each year's newest DGEG file on the "Vendas mensais" page.
+
+    Files are named ``dgeg-omn-YYYY-MM.xlsx``, where ``YYYY-MM`` is the latest
+    month covered, sometimes with a revision date; within a year the largest
+    month wins, then the latest revision.
+
+    Args:
+        html (str): The page's HTML.
+
+    Returns:
+        dict[int, str]: Year to the absolute URL of its file, oldest first.
+
+    Raises:
+        ValueError: If the page links no such file.
+    """
+    links: list[tuple[str, str, str, str]] = _FILE_LINK.findall(html)
+    if not links:
+        msg = f"no dgeg-omn-YYYY-MM.xlsx link found on {PAGE_URL}"
+        raise ValueError(msg)
+    # A name without a month is a full year's file.
+    dated = [(int(y), m or "12", revised, path) for path, y, m, revised in links]
+    # Sorted ascending, so a year's newest file is the last one written.
+    return {year: SITE_URL + path for year, _, _, path in sorted(dated)}
+
+
 def latest_file_url(html: str) -> str:
     """
     Find the newest yearly DGEG file linked from the "Vendas mensais" page.
@@ -375,16 +409,9 @@ def latest_file_url(html: str) -> str:
 
     Returns:
         str: Absolute URL of the newest file.
-
-    Raises:
-        ValueError: If the page links no such file.
     """
-    links: list[tuple[str, str, str]] = _FILE_LINK.findall(html)  # (path, year, month)
-    if not links:
-        msg = f"no dgeg-omn-YYYY-MM.xlsx link found on {PAGE_URL}"
-        raise ValueError(msg)
-    path, _, _ = max(links, key=itemgetter(1, 2))
-    return SITE_URL + path
+    urls = _yearly_urls(html)
+    return urls[max(urls)]
 
 
 def download_latest(
@@ -405,12 +432,89 @@ def download_latest(
         Path: Where the file was saved.
     """
     html = _get(PAGE_URL, session).decode("utf-8", "replace")
-    url = latest_file_url(html)
+    return _save(latest_file_url(html), dest_dir, session)
+
+
+def _save(url: str, dest_dir: str | Path, session: requests.Session | None) -> Path:
+    """
+    Download one DGEG file under its own name.
+
+    Args:
+        url (str): The file's address.
+        dest_dir (str | Path): Folder to save into (created if missing).
+        session (requests.Session | None): Optional session for the request.
+
+    Returns:
+        Path: Where the file was saved.
+    """
     dest = Path(dest_dir) / url.rsplit("/", 1)[1]
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(_get(url, session))
     _log.info("Downloaded %s", dest)
     return dest
+
+
+def download_updates(
+    workbook: str | Path = DEFAULT_WORKBOOK,
+    dest_dir: str | Path = DEFAULT_RAW_DIR,
+    session: requests.Session | None = None,
+) -> tuple[Path, ...]:
+    """
+    Download every DGEG file needed to bring the workbook up to date.
+
+    That is the newest file and, before it, the file of each earlier year
+    whose months the workbook does not all hold yet. DGEG publishes one file
+    per year, so once January is out the newest file no longer covers the
+    November and December before it. Years before the workbook's last one are
+    not checked.
+
+    Args:
+        workbook (str | Path): The source workbook.
+        dest_dir (str | Path): Folder to save into (created if missing).
+        session (requests.Session | None): Optional session for the requests.
+
+    Returns:
+        tuple[Path, ...]: The files saved, oldest year first: the order to
+        pass them to :func:`update_workbook`.
+
+    Raises:
+        ValueError: If the page has no file for a year that is needed.
+    """
+    urls = _yearly_urls(_get(PAGE_URL, session).decode("utf-8", "replace"))
+    newest = max(urls)
+    years = [*_incomplete_years(workbook, newest), newest]
+    unlinked = [str(year) for year in years if year not in urls]
+    if unlinked:
+        msg = (
+            f"the workbook lacks months of {', '.join(unlinked)}, but {PAGE_URL} "
+            "links no file for it; add DGEG's file with update --file"
+        )
+        raise ValueError(msg)
+    return tuple(_save(urls[year], dest_dir, session) for year in years)
+
+
+def _incomplete_years(workbook: str | Path, before: int) -> list[int]:
+    """
+    List the years that still lack months, from the workbook's last year on.
+
+    Args:
+        workbook (str | Path): The source workbook.
+        before (int): The first year not to check (the newest DGEG file's).
+
+    Returns:
+        list[int]: Years with an empty month or no sheet, oldest first.
+    """
+    wb = openpyxl.load_workbook(workbook)
+    years = []
+    for year in range(max(int(name) for name in wb.sheetnames), before):
+        filled = set()
+        if str(year) in wb.sheetnames:
+            for name, *cells in wb[str(year)].iter_rows(min_row=2, values_only=True):
+                if any(cell not in {None, ""} for cell in cells):
+                    filled.add(str(name).strip())
+        if not filled.issuperset(MONTHS):
+            years.append(year)
+    return years
 
 
 # --------------------------------------------------------------------------- #
@@ -986,6 +1090,18 @@ def build(
     wide.index.name = "date_monthly"
     wide.columns.name = None
     period = [f"{d.year}m{d.month}" for d in wide.index]
+    empty = [
+        label
+        for label, blank in zip(period, wide.isna().all(axis=1), strict=True)
+        if blank
+    ]
+    if empty:
+        _log.warning(
+            "No data for %s: blank rows in the outputs, and no product is "
+            "seasonally adjusted across them. Add the DGEG file that covers "
+            "them with update --file",
+            ", ".join(empty),
+        )
 
     w = wide.reset_index()
     w.insert(0, "period", period)
@@ -1139,15 +1255,19 @@ class _Cli:
 
         Args:
             file (str | None): A downloaded ``dgeg-omn-YYYY-MM.xlsx``; when
-                omitted, the newest file is downloaded into ``dest`` first.
+                omitted, the newest file is downloaded into ``dest`` first,
+                with the file of any earlier year the workbook lacks months
+                of (see :func:`download_updates`).
             workbook (str): The source workbook.
             dest (str): Download folder, used when ``file`` is omitted.
 
         Returns:
             str: What changed.
         """
-        path = Path(file) if file else download_latest(dest)
-        return _describe_update(update_workbook(read_dgeg_file(path), workbook))
+        paths = (Path(file),) if file else download_updates(workbook, dest)
+        # Every file is read before the first one is written to the workbook.
+        files = [read_dgeg_file(path) for path in paths]
+        return "\n".join(_describe_update(update_workbook(f, workbook)) for f in files)
 
     def build(  # ruff: ignore[unused-self] - Fire needs methods
         self,
@@ -1177,7 +1297,7 @@ class _Cli:
         also_to: str | list[str] | None = None,
     ) -> str:
         """
-        Download the newest DGEG file, update the workbook, and rebuild.
+        Download the DGEG files needed, update the workbook, and rebuild.
 
         Args:
             workbook (str): The source workbook.

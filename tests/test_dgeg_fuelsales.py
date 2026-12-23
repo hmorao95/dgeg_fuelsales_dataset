@@ -27,6 +27,7 @@ from dgeg_fuelsales import (
     build,
     core,
     download_latest,
+    download_updates,
     latest_file_url,
     read_dgeg_file,
     read_panel,
@@ -236,6 +237,89 @@ def test_latest_file_url_without_links() -> None:
     """A page with no yearly file is an error."""
     with pytest.raises(ValueError, match="no dgeg-omn"):
         latest_file_url("<html></html>")
+
+
+def test_yearly_urls_read_revised_names() -> None:
+    """Names with a revision date count, and a year's latest revision wins."""
+    page = """
+    <a href="/media/a/dgeg-omn-2022-12.xlsx">
+    <a href="/media/b/dgeg-omn-2022-12_v20250305.xlsx">
+    <a href="/media/c/dgeg-omn-2021-20230731.xlsx">
+    <a href="/media/d/dgeg-omn-2020-12-20211130.xlsx">
+    """
+    assert core._yearly_urls(page) == {
+        2020: f"{core.SITE_URL}/media/d/dgeg-omn-2020-12-20211130.xlsx",
+        2021: f"{core.SITE_URL}/media/c/dgeg-omn-2021-20230731.xlsx",
+        2022: f"{core.SITE_URL}/media/b/dgeg-omn-2022-12_v20250305.xlsx",
+    }
+
+
+def fake_site(
+    monkeypatch: pytest.MonkeyPatch, folder: Path, published: dict[int, int]
+) -> list[str]:
+    """Serve DGEG's page with one file per year; return the file names fetched."""
+    files = {
+        f"dgeg-omn-{year}-{last:02d}.xlsx": write_dgeg(
+            folder / "f.xlsx", year, last
+        ).read_bytes()
+        for year, last in published.items()
+    }
+    page = "".join(f'<a href="/media/x/{name}">' for name in files)
+    fetched: list[str] = []
+
+    def fake_get(url: str, _session: requests.Session | None = None) -> bytes:
+        if url == core.PAGE_URL:
+            return page.encode()
+        fetched.append(url.rsplit("/", 1)[1])
+        return files[fetched[-1]]
+
+    monkeypatch.setattr(core, "_get", fake_get)
+    return fetched
+
+
+@pytest.mark.parametrize(
+    ("published", "expected"),
+    [
+        ({2025: 12, 2026: 3}, ["dgeg-omn-2026-03.xlsx"]),
+        ({2026: 12, 2027: 1}, ["dgeg-omn-2026-12.xlsx", "dgeg-omn-2027-01.xlsx"]),
+        (
+            {2026: 12, 2027: 12, 2028: 2},
+            ["dgeg-omn-2026-12.xlsx", "dgeg-omn-2027-12.xlsx", "dgeg-omn-2028-02.xlsx"],
+        ),
+    ],
+)
+def test_download_updates_picks_files(
+    monkeypatch: pytest.MonkeyPatch,
+    workbook: Path,
+    tmp_path: Path,
+    published: dict[int, int],
+    expected: list[str],
+) -> None:
+    """The newest file comes last, after each year the workbook lacks months of."""
+    fetched = fake_site(monkeypatch, tmp_path, published)
+    paths = download_updates(workbook, tmp_path / "raw")
+    assert [p.name for p in paths] == fetched == expected
+    assert all(p.exists() for p in paths)
+
+
+def test_download_updates_full_year_needs_one_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A complete last year is not fetched again when a new year starts."""
+    path = write_workbook(tmp_path / "wb.xlsx", {2026: 12})
+    fetched = fake_site(monkeypatch, tmp_path, {2026: 12, 2027: 1})
+    download_updates(path, tmp_path / "raw")
+    assert fetched == ["dgeg-omn-2027-01.xlsx"]
+
+
+def test_download_updates_year_not_linked(
+    monkeypatch: pytest.MonkeyPatch, workbook: Path, tmp_path: Path
+) -> None:
+    """A needed year without a link is an error, and nothing is downloaded."""
+    fetched = fake_site(monkeypatch, tmp_path, {2025: 12, 2027: 1})
+    with pytest.raises(ValueError, match="lacks months of 2026"):
+        download_updates(workbook, tmp_path / "raw")
+    assert fetched == []
 
 
 def test_download_latest(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -550,10 +634,14 @@ def test_build_writes_outputs(workbook: Path, tmp_path: Path) -> None:
     assert sa[PRODUCTS].isna().all().all()
 
 
-def test_build_fills_gaps_in_index(tmp_path: Path) -> None:
-    """A month with no data inside the range still gets a row."""
+def test_build_fills_gaps_in_index(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A month with no data inside the range still gets a row, and a warning."""
     path = write_workbook(tmp_path / "wb.xlsx", {2024: 1, 2025: 1})
-    result = build(path, tmp_path / "out")
+    with caplog.at_level("WARNING", logger="dgeg_fuelsales"):
+        result = build(path, tmp_path / "out")
+    assert "No data for 2024m2, 2024m3" in caplog.text
     assert result.months == 13  # 2024m1 .. 2025m1
     ts = pd.read_csv(
         tmp_path / "out" / "oil_products_timeseries.csv", encoding="utf-8-sig"
@@ -694,17 +782,7 @@ def test_cli_refresh_downloads(
     monkeypatch: pytest.MonkeyPatch, workbook: Path, tmp_path: Path
 ) -> None:
     """``refresh`` downloads the newest file, updates and rebuilds."""
-    dgeg = write_dgeg(tmp_path / "dgeg-omn-2026-03.xlsx", 2026, 3)
-    seen: list[str] = []
-
-    def fake_download(
-        dest_dir: str | Path = core.DEFAULT_RAW_DIR,
-        session: requests.Session | None = None,
-    ) -> Path:
-        seen.append(str(dest_dir))
-        return dgeg
-
-    monkeypatch.setattr(core, "download_latest", fake_download)
+    fetched = fake_site(monkeypatch, tmp_path, {2025: 12, 2026: 3})
     out = run_cli(
         "refresh",
         "--workbook",
@@ -712,11 +790,37 @@ def test_cli_refresh_downloads(
         "--outputs",
         str(tmp_path / "out"),
         "--dest",
-        "raw",
+        str(tmp_path / "raw"),
     )
-    assert seen == ["raw"]
+    assert fetched == ["dgeg-omn-2026-03.xlsx"]
+    assert (tmp_path / "raw" / fetched[0]).exists()
     assert "added Março" in out
     assert "2025m1 -> 2026m3" in out
+
+
+def test_cli_refresh_adds_previous_year(
+    monkeypatch: pytest.MonkeyPatch, workbook: Path, tmp_path: Path
+) -> None:
+    """The first ``refresh`` of a year adds the old year's missing months too."""
+    fake_site(monkeypatch, tmp_path, {2026: 12, 2027: 1})
+    out = run_cli(
+        "refresh",
+        "--workbook",
+        str(workbook),
+        "--outputs",
+        str(tmp_path / "out"),
+        "--dest",
+        str(tmp_path / "raw"),
+    )
+    lines = out.splitlines()
+    assert lines[0].startswith("2026: added Março")
+    assert "Novembro, Dezembro" in lines[0]
+    assert lines[1].startswith("2027: added Janeiro;")
+    ts = pd.read_csv(
+        tmp_path / "out" / "oil_products_timeseries.csv", encoding="utf-8-sig"
+    )
+    assert ts["period"].iloc[-1] == "2027m1"
+    assert ts[PRODUCTS].notna().all().all()
 
 
 def test_cli_download(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

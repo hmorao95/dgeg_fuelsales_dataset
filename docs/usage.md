@@ -14,8 +14,10 @@ uv run dgeg-fuelsales refresh
 
 `refresh` downloads the newest file into `data/raw/dgeg/`, writes every
 published month of that year into `data/processed/dataset_fuel_sales.xlsx`,
-reports any values DGEG revised, and rebuilds `outputs/`. The same steps one at
-a time:
+reports any values DGEG revised, and rebuilds `outputs/`. When the workbook
+still lacks months of an earlier year, it reads that year's file first: the
+first refresh of 2027 adds November and December 2026 as well as January. The
+same steps one at a time:
 
 ```bash
 uv run dgeg-fuelsales download
@@ -23,7 +25,9 @@ uv run dgeg-fuelsales update --file data/raw/dgeg/dgeg-omn-2026-10.xlsx
 uv run dgeg-fuelsales build
 ```
 
-`update` without `--file` downloads the newest file first. `build` and
+`download` fetches the newest file only; `update` without `--file` downloads
+everything the workbook needs first. If a month is still missing, `build` names
+it in a warning. `build` and
 `refresh` take `--also-to DIR` (or `--also-to '[DIR1,DIR2]'`) to copy the
 outputs and the workbook to other folders as well.
 
@@ -35,18 +39,18 @@ progress on stderr, and `--log-file run.log` appends a full log.
 ```python
 from dgeg_fuelsales import (
     build,
-    download_latest,
+    download_updates,
     read_dgeg_file,
     read_panel,
     seasonally_adjust,
     update_workbook,
 )
 
-path = download_latest()  # data/raw/dgeg/dgeg-omn-YYYY-MM.xlsx
-dgeg = read_dgeg_file(path)  # DgegFile(year, months)
-result = update_workbook(dgeg)  # UpdateResult(added, revisions, saved)
-for r in result.revisions:
-    print(r.month, r.product, r.old, "->", r.new)
+for path in download_updates():  # data/raw/dgeg/dgeg-omn-YYYY-MM.xlsx
+    dgeg = read_dgeg_file(path)  # DgegFile(year, months)
+    result = update_workbook(dgeg)  # UpdateResult(year, added, revisions, saved)
+    for r in result.revisions:
+        print(result.year, r.month, r.product, r.old, "->", r.new)
 
 panel = read_panel()  # long DataFrame: year, month, product, consumption
 import pandas as pd

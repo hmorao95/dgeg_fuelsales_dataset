@@ -8,6 +8,7 @@ is enough to rebuild the dataset.
 
 Exports:
     download_latest: Download the newest DGEG monthly sales file.
+    download_updates: Download every DGEG file the workbook needs.
     latest_file_url: Find the newest file linked from the DGEG page.
     read_dgeg_file: Parse a DGEG file into its published months.
     update_workbook: Write those months into the source workbook.
@@ -38,6 +39,7 @@ from dgeg_fuelsales.core import (
     UpdateResult,
     build,
     download_latest,
+    download_updates,
     latest_file_url,
     main,
     read_dgeg_file,
@@ -60,6 +62,7 @@ __all__ = [
     "UpdateResult",
     "build",
     "download_latest",
+    "download_updates",
     "latest_file_url",
     "main",
     "read_dgeg_file",

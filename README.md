@@ -56,7 +56,7 @@ cd dgeg_fuelsales_dataset
 # 2. Install (uv creates a .venv and pulls dependencies)
 uv sync
 
-# 3. Download DGEG's newest file, add its months, rebuild outputs/
+# 3. Download DGEG's new figures, add the months, rebuild outputs/
 uv run dgeg-fuelsales refresh
 ```
 
@@ -68,19 +68,19 @@ needed.
 ```python
 from dgeg_fuelsales import (
     build,
-    download_latest,
+    download_updates,
     read_dgeg_file,
     read_panel,
     update_workbook,
 )
 
-# Download and parse DGEG's newest yearly file
-path = download_latest()  # data/raw/dgeg/dgeg-omn-YYYY-MM.xlsx
-dgeg = read_dgeg_file(path)  # DgegFile(year=2026, months={1: {...}, ...})
-
-# Add its months to the workbook; DGEG's revisions overwrite old values
-result = update_workbook(dgeg)
-print(result.added, len(result.revisions))
+# Download DGEG's newest yearly file into data/raw/dgeg/, after the file of
+# any earlier year the workbook lacks months of
+for path in download_updates():
+    dgeg = read_dgeg_file(path)  # DgegFile(year=2026, months={1: {...}, ...})
+    # Add its months to the workbook; DGEG's revisions overwrite old values
+    result = update_workbook(dgeg)
+    print(result.year, result.added, len(result.revisions))
 
 # Long table straight from the workbook (formulas evaluated)
 panel = read_panel()
@@ -104,7 +104,7 @@ uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workboo
 
 | Flag | Commands | Meaning |
 |---|---|---|
-| `--file PATH` | `update` | Use a downloaded DGEG file instead of fetching the newest |
+| `--file PATH` | `update` | Use a downloaded DGEG file instead of fetching what is needed |
 | `--workbook PATH` | `update`, `build`, `refresh` | Source workbook (default `data/processed/dataset_fuel_sales.xlsx`) |
 | `--outputs DIR` | `build`, `refresh` | Output folder (default `outputs`) |
 | `--dest DIR` | `download`, `update`, `refresh` | Download folder (default `data/raw/dgeg`) |
@@ -118,6 +118,9 @@ uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workboo
   Portugal* (`dgeg-omn-YYYY-MM.xlsx`), on its
   [Vendas mensais](https://www.dgeg.gov.pt/pt/estatistica/energia/petroleo-e-derivados/vendas-mensais/)
   page, and replaces it as months come out. Unpublished months are zeros.
+- `refresh` and `update` read the newest file and, when the workbook lacks
+  months of an earlier year, that year's file first: once January is out, the
+  newest file no longer covers the December before it.
 - `read_dgeg_file` maps each of its 32 product rows to a workbook column by
   name (rows in the marine-bunker section map to the marine columns) and stops
   with an error if DGEG adds or renames a product.

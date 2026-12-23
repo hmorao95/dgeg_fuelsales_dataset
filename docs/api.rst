@@ -6,6 +6,8 @@ Download
 
 .. autofunction:: dgeg_fuelsales.download_latest
 
+.. autofunction:: dgeg_fuelsales.download_updates
+
 .. autofunction:: dgeg_fuelsales.latest_file_url
 
 Updating the workbook

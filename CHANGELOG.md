@@ -8,6 +8,23 @@ updates (new months from DGEG) are minor versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- `refresh` and `update` read only DGEG's newest yearly file, so a first run
+  in a new year made after January was out never added the November or
+  December before it: those months stayed blank in `outputs/`, and most
+  products lost their seasonally adjusted series. Both commands now also read
+  the file of any earlier year the workbook lacks months of, oldest first.
+  The published dataset has no such gap.
+- The links DGEG gives a revision date, such as
+  `dgeg-omn-2022-12_v20250305.xlsx`, were not recognised on its page.
+
+### Added
+
+- `download_updates`, which downloads every DGEG file the workbook needs;
+  `download_latest` still fetches only the newest.
+- `build` warns when a month between the first and the last has no data.
+
 ## [1.4.0] - 2026-12-10
 
 ### Added
