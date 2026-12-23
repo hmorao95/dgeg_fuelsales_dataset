@@ -54,7 +54,8 @@ updates (new months from DGEG) are minor versions.
 - `build` warns when a month between the first and the last has no data.
 - The documentation site serves the files in `outputs/` at fixed addresses, such
   as `https://hmorao95.github.io/dgeg_fuelsales_dataset/oil_products_timeseries.csv`,
-  in their current version on `main`.
+  and refreshes them from DGEG every weekday before publishing. If DGEG cannot
+  be read, it serves the committed files.
 - DGEG's 2021 and 2024 files (`dgeg-omn-2021-20230731.xlsx` and
   `dgeg-omn-2024-12.xlsx`) in `data/raw/dgeg/`, which had no source file for
   those years. The dataset already agrees with both.

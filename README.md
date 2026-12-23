@@ -26,7 +26,8 @@ Geologia), plus a small, typed Python package that keeps the dataset current.
 The [documentation site](https://hmorao95.github.io/dgeg_fuelsales_dataset/) serves the same files
 at fixed addresses, e.g.
 `https://hmorao95.github.io/dgeg_fuelsales_dataset/oil_products_timeseries.csv`,
-always in their current version on `main`.
+refreshed from DGEG every weekday. The files in this repository are updated by
+hand and can be a few days behind.
 
 Every column, unit and aggregate is described in the
 [data dictionary](DATA_DICTIONARY.md). Some columns are totals of others

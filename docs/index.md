@@ -8,8 +8,11 @@ newest monthly file, adds it to the source workbook and rebuilds every output.
 
 ## Download the data
 
-These links always give the current version: the site is rebuilt with the
-dataset at every change to the repository's `main` branch.
+The files below run to **{{ last_month }}**. The site fetches DGEG's latest
+figures every weekday and whenever the repository changes, so these links always
+give the current version. It can be ahead of the repository for a few days after
+DGEG publishes a month; for a fixed version to cite, use a
+[release](https://github.com/hmorao95/dgeg_fuelsales_dataset/releases).
 
 | File | Contents |
 |---|---|
