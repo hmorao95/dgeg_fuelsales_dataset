@@ -156,8 +156,24 @@ Product names changed over time; for consistency the source workbook assumes:
 - **Thin-Fuel-Oil** → *Fuelóleo nº3 BTE*
 - **Thick-Fuel-Oil 1%S** → *Fuelóleo nº4 BTE*
 - **Thick-Fuel-Oil 3,5%S** → *Fuelóleo nº4 ATE*
+- **Fuelóleo Naval BTE (com baixo teor de enxofre, <=1%)**, the marine fuel oil
+  row of DGEG's 2022 file, and **Fuelóleo Marítimo**, its name in the recent
+  files → *Fuelóleo nº4 BTE marítimo*
 
 Zero observations for **Propileno** were added for 2012–2015.
+
+## Revised years
+
+DGEG marks its monthly figures as provisional and corrects a year's file after
+the year has ended. The dataset holds the newest version of each file it was
+given; two years were replaced as a whole after their first release:
+
+- **2025** follows `dgeg-omn-2025-12.xlsx`, last updated by DGEG on 30 November
+  2026. The file has no *Propileno* row; the zeros of 2025 come from DGEG's
+  earlier version.
+- **2022** follows `dgeg-omn-2022-12_v20250305.xlsx`. DGEG's first 2022 file
+  (`fuel_sales_2022.xlsx`) had a *Biocombustíveis* total that did not match its
+  parts; the corrected file differs from it only in that row.
 
 ## Source
 

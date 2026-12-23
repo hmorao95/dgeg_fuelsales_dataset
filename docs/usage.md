@@ -12,10 +12,11 @@ each month comes out. To bring the dataset up to date:
 uv run dgeg-fuelsales refresh
 ```
 
-`refresh` downloads the newest file into `data/raw/dgeg/`, writes every
-published month of that year into `data/processed/dataset_fuel_sales.xlsx`,
-reports any values DGEG revised, and rebuilds `outputs/`. When the workbook
-still lacks months of an earlier year, it reads that year's file first: the
+`refresh` downloads the previous year's file and the newest one into
+`data/raw/dgeg/`, writes every published month into
+`data/processed/dataset_fuel_sales.xlsx`, reports any values DGEG revised, and
+rebuilds `outputs/`. The previous year's file is read each time because DGEG
+goes on revising it, and because it holds the last months of the old year: the
 first refresh of 2027 adds November and December 2026 as well as January. The
 same steps one at a time:
 
@@ -74,8 +75,8 @@ fail the check. The thresholds are {data}`~dgeg_fuelsales.SA_MIN_MONTHS` and
 ## If DGEG changes its file
 
 {func}`~dgeg_fuelsales.read_dgeg_file` maps each report row to a workbook
-column by name and stops with an error on a row it does not know, or when the
-number of products is not 32. If DGEG adds or renames a product, add it to
+column by name and stops with an error on a row it does not know, or when one of
+the 32 products is missing (only *Propileno* may be, as in DGEG's 2025 file). If DGEG adds or renames a product, add it to
 `_COLUMNS` in `src/dgeg_fuelsales/core.py` (and a column to the workbook) and
 run the update again.
 
