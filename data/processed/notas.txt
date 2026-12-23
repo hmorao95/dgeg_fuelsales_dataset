@@ -5,3 +5,4 @@ Fuel (EDP+Tejo) = Fuel para produção eléctrica
 Thin-Fuel-Oil = Fuelóleo nº3 BTE
 Thick-Fuel-Oil 1%S = Fuelóleo nº4 BTE
 Thick-Fuel-Oil 3,5%S = Fuelóleo nº4 ATE
+Fuelóleo Naval BTE (ficheiro de 2022) / Fuelóleo Marítimo = Fuelóleo nº4 BTE marítimo

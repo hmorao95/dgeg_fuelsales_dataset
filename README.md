@@ -74,8 +74,8 @@ from dgeg_fuelsales import (
     update_workbook,
 )
 
-# Download DGEG's newest yearly file into data/raw/dgeg/, after the file of
-# any earlier year the workbook lacks months of
+# Download DGEG's newest yearly file into data/raw/dgeg/, after the previous
+# year's, which DGEG keeps revising
 for path in download_updates():
     dgeg = read_dgeg_file(path)  # DgegFile(year=2026, months={1: {...}, ...})
     # Add its months to the workbook; DGEG's revisions overwrite old values
@@ -118,14 +118,16 @@ uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workboo
   Portugal* (`dgeg-omn-YYYY-MM.xlsx`), on its
   [Vendas mensais](https://www.dgeg.gov.pt/pt/estatistica/energia/petroleo-e-derivados/vendas-mensais/)
   page, and replaces it as months come out. Unpublished months are zeros.
-- `refresh` and `update` read the newest file and, when the workbook lacks
-  months of an earlier year, that year's file first: once January is out, the
-  newest file no longer covers the December before it.
+- `refresh` and `update` read the previous year's file and then the newest one:
+  once January is out, the newest file no longer covers the December before it,
+  and DGEG revises a year's figures well into the next year. If the workbook
+  lacks months of an older year, that year's file is read too.
 - `read_dgeg_file` maps each of its 32 product rows to a workbook column by
   name (rows in the marine-bunker section map to the marine columns) and stops
-  with an error if DGEG adds or renames a product.
+  with an error if DGEG adds or renames a product. Only the *Propileno* row may
+  be missing, as in DGEG's 2025 file; the workbook then keeps what it holds.
 - `update_workbook` writes the published months into the year's sheet and
-  reports revisions. The figures are provisional, so DGEG may revise them.
+  reports revisions.
 - `read_panel` reads all sheets from 1995, evaluating the workbook's formula
   cells itself, and `build` writes the outputs. A regression test checks that
   the committed outputs match the workbook.
@@ -183,8 +185,8 @@ Please also cite the original source, DGEG.
 
 Underlying statistics © DGEG — Direção-Geral de Energia e Geologia (Portugal),
 [monthly oil-product sales](https://www.dgeg.gov.pt/pt/estatistica/energia/petroleo-e-derivados/vendas-mensais/);
-2026 figures are provisional. Eurostat extracts under `data/raw/eurostat/` are
-auxiliary and not part of the outputs.
+DGEG marks its figures as provisional and may revise them. Eurostat extracts
+under `data/raw/eurostat/` are auxiliary and not part of the outputs.
 
 The code, the documentation, the compiled dataset and the series it derives
 (such as the seasonally adjusted ones) are released under
