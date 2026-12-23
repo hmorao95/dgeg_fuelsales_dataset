@@ -280,7 +280,11 @@ def fake_site(
 @pytest.mark.parametrize(
     ("published", "expected"),
     [
-        ({2025: 12, 2026: 3}, ["dgeg-omn-2026-03.xlsx"]),
+        ({2024: 12, 2026: 3}, ["dgeg-omn-2026-03.xlsx"]),
+        (
+            {2024: 12, 2025: 12, 2026: 3},
+            ["dgeg-omn-2025-12.xlsx", "dgeg-omn-2026-03.xlsx"],
+        ),
         ({2026: 12, 2027: 1}, ["dgeg-omn-2026-12.xlsx", "dgeg-omn-2027-01.xlsx"]),
         (
             {2026: 12, 2027: 12, 2028: 2},
@@ -295,21 +299,11 @@ def test_download_updates_picks_files(
     published: dict[int, int],
     expected: list[str],
 ) -> None:
-    """The newest file comes last, after each year the workbook lacks months of."""
+    """The newest file comes last, after the previous year's and any year with gaps."""
     fetched = fake_site(monkeypatch, tmp_path, published)
     paths = download_updates(workbook, tmp_path / "raw")
     assert [p.name for p in paths] == fetched == expected
     assert all(p.exists() for p in paths)
-
-
-def test_download_updates_full_year_needs_one_file(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """A complete last year is not fetched again when a new year starts."""
-    path = write_workbook(tmp_path / "wb.xlsx", {2026: 12})
-    fetched = fake_site(monkeypatch, tmp_path, {2026: 12, 2027: 1})
-    download_updates(path, tmp_path / "raw")
-    assert fetched == ["dgeg-omn-2027-01.xlsx"]
 
 
 def test_download_updates_year_not_linked(
@@ -458,7 +452,37 @@ def test_read_dgeg_file_unknown_product(tmp_path: Path) -> None:
 def test_read_dgeg_file_missing_product(tmp_path: Path) -> None:
     """A file with fewer products than expected is rejected."""
     rows = [r for r in LAYOUT if r[0] != "Jet"]
-    with pytest.raises(ValueError, match="expected 32 products, found 31"):
+    with pytest.raises(
+        ValueError, match="expected 32 products, found 31; missing: Jet"
+    ):
+        read_dgeg_file(write_dgeg(tmp_path / "f.xlsx", 2027, 1, rows))
+
+
+def test_read_dgeg_file_without_propileno(workbook: Path, tmp_path: Path) -> None:
+    """A file without the Propileno row is read, and its cells are left alone."""
+    rows = [r for r in LAYOUT if r[0] != "Propileno"]
+    dgeg = read_dgeg_file(write_dgeg(tmp_path / "f.xlsx", 2026, 3, rows))
+    assert set(PRODUCTS) - set(dgeg.months[1]) == {"Propileno"}
+    result = update_workbook(dgeg, workbook)
+    assert (result.added, result.revisions) == (("Março",), ())
+    panel = read_panel(workbook).set_index(["product", "year", "month"])["consumption"]
+    assert panel["Propileno", 2026, 2] == value("Propileno", 2)
+    assert pd.isna(panel["Propileno", 2026, 3])  # not reported is not zero
+
+
+def test_read_dgeg_file_naval_fuel_oil(tmp_path: Path) -> None:
+    """The 2022 file's name for marine fuel oil feeds the marine fuel oil column."""
+    naval = "Fuelóleo Naval BTE (com baixo teor de enxofre, <=1%)"
+    rows = [(naval if r[0] == "Fuelóleo Marítimo" else r[0], r[1]) for r in LAYOUT]
+    dgeg = read_dgeg_file(write_dgeg(tmp_path / "f.xlsx", 2022, 1, rows))
+    column = "Fuelóleo nº4 BTE marítimo"
+    assert dgeg.months[1][column] == value(column, 1)
+
+
+def test_read_dgeg_file_two_rows_for_one_product(tmp_path: Path) -> None:
+    """Two rows that feed one column are rejected, not overwritten."""
+    rows = [*LAYOUT[:5], ("Butano", "Butano"), *LAYOUT[5:]]
+    with pytest.raises(ValueError, match="second row for 'Butano'"):
         read_dgeg_file(write_dgeg(tmp_path / "f.xlsx", 2027, 1, rows))
 
 
@@ -650,6 +674,41 @@ def test_build_fills_gaps_in_index(
     assert ts[PRODUCTS].iloc[1].isna().all()
 
 
+#: Each total in the dataset and the columns that add up to it.
+TOTALS = {
+    "Mercado de Bancas Marítimas": [
+        "Gasóleo marítimo",
+        "Gasóleo colorido e marcado marítimo",
+        "Fuelóleo nº4 BTE marítimo",
+        "Lubrificantes marítimo",
+    ],
+    "Mercado de Aviação": ["Gasolina de aviação", "Jet"],
+    "Biocombustíveis": [
+        "Biodiesel incorporado no gasóleo",
+        "Biodiesel fornecido diretamente ao mercado",
+        "Biogasolina incorporada",
+    ],
+}
+
+
+@pytest.mark.parametrize("year", [2022, 2025])
+def test_committed_totals_add_up(year: int) -> None:
+    """In the years corrected from DGEG's revised files, totals equal their parts."""
+    ts = pd.read_csv(
+        ROOT / "outputs" / "oil_products_timeseries.csv", encoding="utf-8-sig"
+    )
+    months = ts[ts["period"].str.startswith(f"{year}m")]
+    assert len(months) == 12
+    for total, parts in TOTALS.items():
+        assert (months[parts].sum(axis=1) == months[total]).all(), total
+    fuel_oil = months["Fuelóleo nº3 BTE"] + months["Fuelóleo nº4 BTE"]
+    by_use = (
+        months["Fuelóleo para a produção de energia elétrica"]
+        + months["Fuelóleo para os restantes setores"]
+    )
+    assert (fuel_oil == by_use).all()
+
+
 def test_build_also_to(workbook: Path, tmp_path: Path) -> None:
     """Extra folders receive the outputs and the workbook."""
     extra = tmp_path / "extra"
@@ -781,7 +840,7 @@ def test_cli_update_with_file(workbook: Path, tmp_path: Path) -> None:
 def test_cli_refresh_downloads(
     monkeypatch: pytest.MonkeyPatch, workbook: Path, tmp_path: Path
 ) -> None:
-    """``refresh`` downloads the newest file, updates and rebuilds."""
+    """``refresh`` downloads the last two years' files, updates and rebuilds."""
     fetched = fake_site(monkeypatch, tmp_path, {2025: 12, 2026: 3})
     out = run_cli(
         "refresh",
@@ -792,8 +851,9 @@ def test_cli_refresh_downloads(
         "--dest",
         str(tmp_path / "raw"),
     )
-    assert fetched == ["dgeg-omn-2026-03.xlsx"]
-    assert (tmp_path / "raw" / fetched[0]).exists()
+    assert fetched == ["dgeg-omn-2025-12.xlsx", "dgeg-omn-2026-03.xlsx"]
+    assert all((tmp_path / "raw" / name).exists() for name in fetched)
+    assert "2025: added no new months; 0 revised value(s)" in out
     assert "added Março" in out
     assert "2025m1 -> 2026m3" in out
 

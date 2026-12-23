@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 from importlib import metadata
+from pathlib import Path
 
 project = "dgeg-fuelsales"
 author = "Hugo Morão"
@@ -22,6 +24,14 @@ extensions = [
     "myst_parser",  # Markdown pages
 ]
 
+# The last month in the files this build serves, shown on the home page.
+with (Path(__file__).parents[1] / "outputs" / "oil_products_timeseries.csv").open(
+    encoding="utf-8-sig", newline=""
+) as _file:
+    _last_month = [row["period"] for row in csv.DictReader(_file)][-1]  # e.g. 2026m10
+myst_enable_extensions = ["substitution"]
+myst_substitutions = {"last_month": _last_month}
+
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
@@ -38,6 +48,9 @@ intersphinx_mapping = {
 }
 
 html_theme = "pydata_sphinx_theme"
+# Publish the dataset with the site: every file in outputs/ is copied to the
+# site root. The deployment refreshes them from DGEG first (docs.yml).
+html_extra_path = ["../outputs"]
 html_title = "dgeg-fuelsales"
 html_theme_options = {
     "github_url": "https://github.com/hmorao95/dgeg_fuelsales_dataset",

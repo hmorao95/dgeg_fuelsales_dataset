@@ -15,15 +15,52 @@ updates (new months from DGEG) are minor versions.
   December before it: those months stayed blank in `outputs/`, and most
   products lost their seasonally adjusted series. Both commands now also read
   the file of any earlier year the workbook lacks months of, oldest first.
-  The published dataset has no such gap.
+  The published dataset had no such gap.
+- **2025 figures.** The dataset held an older version of DGEG's 2025 file. It
+  now follows `dgeg-omn-2025-12.xlsx` as updated by DGEG on 30 November 2026
+  (kept in `data/raw/dgeg/`): 118 monthly values in 18 products change. Over
+  the year, *Gasóleo rodoviário* rises from 4,487,267 to 4,579,254 t (+2.0%),
+  *Fuelóleo para os restantes setores* from 66,458 to 68,386 t (+2.9%),
+  *Gasóleo aquecimento* falls from 60,599 to 58,531 t (-3.4%) and *Fuelóleo
+  para a produção de energia elétrica* from 217,243 to 214,690 t (-1.2%); the
+  other annual totals move by less than 1%.
+- **2022 total of biofuels.** *Biocombustíveis* did not equal the sum of its
+  parts in any month of 2022, because DGEG's first 2022 file had it wrong. It
+  now follows DGEG's corrected file, `dgeg-omn-2022-12_v20250305.xlsx` (kept in
+  `data/raw/dgeg/`): 371,790 t in the year instead of 328,461 t (+13.2%).
+  Nothing else in 2022 changes.
+- `read_dgeg_file` reads those two files, which it used to refuse: the 2025
+  file has no *Propileno* row (the workbook keeps its zeros), and the 2022 file
+  calls marine fuel oil *Fuelóleo Naval BTE (com baixo teor de enxofre, <=1%)*,
+  which feeds *Fuelóleo nº4 BTE marítimo*.
 - The links DGEG gives a revision date, such as
   `dgeg-omn-2022-12_v20250305.xlsx`, were not recognised on its page.
+
+### Changed
+
+- `refresh` and `update` read the previous year's file at every run, not only
+  when months are missing, so DGEG's later revisions of that year reach the
+  dataset and are listed like any other revision.
+- The seasonally adjusted series are re-estimated with the corrected figures;
+  the same 31 of 50 products are adjusted. Outside 2022 and 2025 most values
+  move by less than 1%. The exception is *Fuelóleo para os restantes setores*,
+  a small and irregular series, where 38 earlier or later months move by more
+  than 5% (December 2018 by 34%).
 
 ### Added
 
 - `download_updates`, which downloads every DGEG file the workbook needs;
   `download_latest` still fetches only the newest.
 - `build` warns when a month between the first and the last has no data.
+- The documentation site serves the files in `outputs/` at fixed addresses, such
+  as `https://hmorao95.github.io/dgeg_fuelsales_dataset/oil_products_timeseries.csv`,
+  and refreshes them from DGEG every weekday before publishing. If DGEG cannot
+  be read, it serves the committed files.
+- DGEG's 2021 and 2024 files (`dgeg-omn-2021-20230731.xlsx` and
+  `dgeg-omn-2024-12.xlsx`) in `data/raw/dgeg/`, which had no source file for
+  those years. The dataset already agrees with both.
+- The data dictionary notes which biofuels DGEG's *Biocombustíveis* total leaves
+  out in 2009, 2010 and 2013.
 
 ## [1.4.0] - 2026-12-10
 

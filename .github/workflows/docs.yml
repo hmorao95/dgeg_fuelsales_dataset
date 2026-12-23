@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Weekday evenings, so a new DGEG month reaches the site within a day or so.
+    - cron: "23 18 * * 1-5"
 
 permissions:
   contents: read
@@ -32,6 +35,23 @@ jobs:
 
       - name: Install docs dependencies
         run: uv sync --group docs
+
+      - name: Fetch DGEG's latest figures
+        # The site serves outputs/, so bring them up to date first. Nothing is
+        # committed. If DGEG cannot be read, or has nothing new, the site gets
+        # the files committed on main, byte for byte.
+        run: |
+          if ! timeout 300 uv run --group docs dgeg-fuelsales refresh > refresh.log; then
+            echo "::warning::Could not refresh from DGEG; serving the committed dataset."
+            git checkout -- data outputs
+          elif git diff --quiet -- data/processed/dataset_fuel_sales.xlsx; then
+            echo "Nothing new from DGEG; serving the committed dataset."
+            git checkout -- data outputs
+          else
+            cat refresh.log
+            echo "::warning::DGEG has newer figures than main; run refresh and open a data PR."
+            cat refresh.log >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build docs (warnings are errors)
         run: uv run sphinx-build -W --keep-going -b html docs docs/_build/html

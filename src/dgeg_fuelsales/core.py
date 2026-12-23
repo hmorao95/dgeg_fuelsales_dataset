@@ -13,8 +13,8 @@ This module keeps a long-run copy of those figures in a source workbook,
 column per product), and turns it into the published dataset. Concretely:
 
   * :func:`download_latest` finds the newest DGEG file on the page and saves it;
-    :func:`download_updates` also saves the file of an earlier year whose
-    months the workbook lacks,
+    :func:`download_updates` also saves the previous year's file, for months
+    the workbook lacks and for DGEG's revisions,
   * :func:`read_dgeg_file` parses one DGEG file into its published months,
     mapping each report row to a workbook column by product name,
   * :func:`update_workbook` writes those months into the year's sheet and
@@ -184,19 +184,25 @@ _COLUMNS = {
 }
 
 #: Rows under "Mercado de Bancas Marítimas" reuse generic product names, so
-#: inside that section they map to the marine columns instead.
+#: inside that section they map to the marine columns instead. The section has
+#: one fuel oil row, called "Naval BTE" (at most 1% sulphur, the grade of nº4
+#: BTE) in the 2022 file and "Marítimo" in the recent ones.
 _BUNKERS = {
     "Gasóleo": "Gasóleo marítimo",
     "Gasóleo colorido e marcado": "Gasóleo colorido e marcado marítimo",
     "Fuelóleo Marítimo": "Fuelóleo nº4 BTE marítimo",
+    "Fuelóleo Naval BTE (com baixo teor de enxofre, <=1%)": "Fuelóleo nº4 BTE marítimo",
     "Lubrificantes": "Lubrificantes marítimo",
 }
 
 #: Values closer than this count as unchanged.
 _TOLERANCE = 1e-9
 
-#: Number of product rows in a DGEG monthly file.
-_PRODUCTS_PER_FILE = 32
+#: The product columns a DGEG monthly file fills (32).
+_FILE_PRODUCTS = frozenset(_COLUMNS.values()) | frozenset(_BUNKERS.values())
+#: Products whose row DGEG leaves out of some files: the 2025 file, a year
+#: without propylene sales, has no Propileno row.
+_OPTIONAL_PRODUCTS = frozenset({"Propileno"})
 
 #: One signed term of a workbook formula: ``SUM(B2:D2)`` or a cell like ``Y2``.
 _TERM = re.compile(r"([+-]?)(SUM\(([A-Z]+\d+:[A-Z]+\d+)\)|[A-Z]+\d+)")
@@ -462,11 +468,12 @@ def download_updates(
     """
     Download every DGEG file needed to bring the workbook up to date.
 
-    That is the newest file and, before it, the file of each earlier year
-    whose months the workbook does not all hold yet. DGEG publishes one file
-    per year, so once January is out the newest file no longer covers the
-    November and December before it. Years before the workbook's last one are
-    not checked.
+    That is the newest file and, before it, the previous year's file and that
+    of any earlier year whose months the workbook does not all hold yet. DGEG
+    publishes one file per year, so once January is out the newest file no
+    longer covers the November and December before it, and DGEG goes on
+    revising a year's file well into the next year. Years before the
+    workbook's last one are not checked for missing months.
 
     Args:
         workbook (str | Path): The source workbook.
@@ -482,14 +489,16 @@ def download_updates(
     """
     urls = _yearly_urls(_get(PAGE_URL, session).decode("utf-8", "replace"))
     newest = max(urls)
-    years = [*_incomplete_years(workbook, newest), newest]
-    unlinked = [str(year) for year in years if year not in urls]
+    needed = _incomplete_years(workbook, newest)
+    unlinked = [str(year) for year in needed if year not in urls]
     if unlinked:
         msg = (
             f"the workbook lacks months of {', '.join(unlinked)}, but {PAGE_URL} "
             "links no file for it; add DGEG's file with update --file"
         )
         raise ValueError(msg)
+    previous = {newest - 1} & set(urls)  # read again for DGEG's revisions
+    years = sorted({*needed, *previous, newest})
     return tuple(_save(urls[year], dest_dir, session) for year in years)
 
 
@@ -609,8 +618,8 @@ def _product_rows(
         (NaN where blank).
 
     Raises:
-        ValueError: For an unknown product row (add it to ``_COLUMNS``) or a
-            product count other than 32.
+        ValueError: For an unknown product row (add it to ``_COLUMNS``), two
+            rows for one product, or a missing product other than Propileno.
     """
     values: dict[str, list[float]] = {}
     section = "interno"
@@ -629,10 +638,19 @@ def _product_rows(
         if column is None:
             msg = f"{path}: unmapped DGEG row {r}: {label!r}"
             raise ValueError(msg)
+        if column in values:
+            msg = f"{path}: second row for {column!r}: {label!r} (row {r})"
+            raise ValueError(msg)
         values[column] = [_to_number(grid[r, m]) for m in range(1, 13)]
-    if len(values) != _PRODUCTS_PER_FILE:
-        msg = f"{path}: expected {_PRODUCTS_PER_FILE} products, found {len(values)}"
+    missing = _FILE_PRODUCTS - set(values)
+    if missing - _OPTIONAL_PRODUCTS:
+        msg = (
+            f"{path}: expected {len(_FILE_PRODUCTS)} products, found {len(values)}; "
+            f"missing: {', '.join(sorted(missing))}"
+        )
         raise ValueError(msg)
+    if missing:
+        _log.info("%s has no row for %s", path, ", ".join(sorted(missing)))
     return values
 
 
@@ -647,9 +665,11 @@ def read_dgeg_file(path: str | Path) -> DgegFile:
     value.
 
     A file whose layout is not the expected one (no title or header,
-    unexpected month names, an unknown product row, or a product count other
-    than 32) raises :class:`ValueError`; an unknown product means DGEG added
-    one, and it must be added to ``_COLUMNS``.
+    unexpected month names, an unknown product row, or a missing product)
+    raises :class:`ValueError`; an unknown product means DGEG added one, and it
+    must be added to ``_COLUMNS``. Only the Propileno row may be missing, as in
+    DGEG's 2025 file: the months then hold no Propileno value, and
+    :func:`update_workbook` leaves its cells as they are.
 
     Args:
         path (str | Path): The ``dgeg-omn-YYYY-MM.xlsx`` file.
@@ -1255,9 +1275,8 @@ class _Cli:
 
         Args:
             file (str | None): A downloaded ``dgeg-omn-YYYY-MM.xlsx``; when
-                omitted, the newest file is downloaded into ``dest`` first,
-                with the file of any earlier year the workbook lacks months
-                of (see :func:`download_updates`).
+                omitted, the newest file and the previous year's are
+                downloaded into ``dest`` first (see :func:`download_updates`).
             workbook (str): The source workbook.
             dest (str): Download folder, used when ``file`` is omitted.
 
