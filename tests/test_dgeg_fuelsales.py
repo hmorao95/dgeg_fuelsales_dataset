@@ -760,7 +760,7 @@ def test_data_dictionary_fuel_oil_by_use() -> None:
         for line in table.splitlines()
         if line[:3] in {"| `", "| 2"}
     ]
-    assert len(rows) == 16  # two months on each side of three jumps, four years
+    assert len(rows) == 10  # the months on both sides of three jumps, four years
     for label, *shown in rows:
         key = label.strip(" `")
         figures = ts.loc[key] if "m" in key else years.loc[key]

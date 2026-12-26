@@ -18,21 +18,26 @@ updates (new months from DGEG) are minor versions.
 - `build` and `refresh` name the `--also-to` folder that does not exist and stop
   before they download or write anything. They used to rebuild `outputs/` first
   and then stop, on Windows without the name. An empty `--also-to` is refused; it
-  used to mean the current folder. If a command with `--also-to` ended in an
-  error, run it again: the copies in those folders are old.
+  used to mean the current folder.
+- If a command with `--also-to` ended in an error, some or all of its folders did
+  not get the new files; run it again. A folder is up to date if its
+  `oil_products_panel.csv` and `oil_products_timeseries_sa.csv` are identical to
+  those in `outputs/`. An old copy often ends in an earlier month, but not always:
+  DGEG also revises past months.
 - README and data dictionary did not say that *Fuelóleo para a produção de
   energia elétrica* and *Fuelóleo para os restantes setores* change level in
   January 2013, 2014 and 2015 (fuel oil for electricity from 1,496 to 27,045 t in
-  one month, for example). DGEG's files do not say why. The sum of the two does
-  not jump, but their seasonally adjusted versions are distorted: by 2 to 21% on
-  average in each year from 2006 to 2017 for electricity, and by 3 to 10% from
-  2010 to 2026 for the other sectors.
+  one month, for example). DGEG's files do not say why. The sum of the two is
+  not affected, but their seasonally adjusted versions are distorted: by about 2
+  to 21% on average in each year from 2006 to 2017 for electricity, and by about 3
+  to 10% from 2010 to 2026 for the other sectors.
 - The data dictionary now says that *Gasolina super aditivada* holds petrol with
   lead until mid-1999, not only its substitute, and that *Gasóleo rodoviário*
   includes the blended biodiesel, by DGEG's footnote from 2009 on, so the two must
   not be added.
-- None of the four points above changes a figure or a file in `data/` or
-  `outputs/`: no stored file has to be downloaded or built again.
+- None of the points above changes a figure or a file in `data/` or `outputs/`:
+  apart from old copies made with `--also-to`, no stored file has to be downloaded
+  or built again.
 - `refresh` and `update` read only DGEG's newest yearly file, so a first run
   in a new year made after January was out never added the November or
   December before it: those months stayed blank in `outputs/`, and most

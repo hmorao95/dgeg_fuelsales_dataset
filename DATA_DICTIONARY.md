@@ -49,11 +49,10 @@ with each product's sales seasonally adjusted:
   adjusted values change slightly when DGEG publishes a new month.
 - Aggregates (ⓐ) are adjusted directly, not as the sum of adjusted components,
   so they need not add up exactly.
-- **Two distorted columns:** the original figures of *Fuelóleo para a produção de
-  energia elétrica* and *Fuelóleo para os restantes setores* jump in January 2013,
-  2014 and 2015. The jumps distort the adjusted values of both columns for years
-  before and after. "Changes of level", under "Memo — fuel oil by use" below, says
-  in which years and by how much.
+- **Two distorted columns:** *Fuelóleo para a produção de energia elétrica* (2006
+  to 2017) and *Fuelóleo para os restantes setores* (since 2010), because their
+  original figures jump in January 2013, 2014 and 2015. By how much is under
+  "Changes of level" below.
 
 ## Units & conventions
 
@@ -104,29 +103,22 @@ with each product's sales seasonally adjusted:
 ### Memo — fuel oil by use
 | Column | English | Notes |
 |---|---|---|
-| `Fuelóleo para a produção de energia elétrica` ⓐ | Fuel oil for electricity generation | memo line; changes level in 2013, 2014 and 2015 |
-| `Fuelóleo para os restantes setores` ⓐ | Fuel oil for other sectors | memo line; changes level in 2013, 2014 and 2015 |
+| `Fuelóleo para a produção de energia elétrica` ⓐ | Fuel oil for electricity generation | memo line; changes level in 2013, 2014 and 2015, see below |
+| `Fuelóleo para os restantes setores` ⓐ | Fuel oil for other sectors | memo line; changes level in 2013, 2014 and 2015, see below |
 
 #### Changes of level in January 2013, 2014 and 2015
 
 The split of fuel oil between these two columns changes three times from one month
-to the next, in opposite directions. The figures are the ones in DGEG's files, in
-tonnes:
+to the next, in opposite directions. The figures are DGEG's, in tonnes:
 
 | Month or year | Electricity generation | Other sectors | Sum |
 |---|---|---|---|
-| `2012m11` | 1,647 | 33,323 | 34,970 |
 | `2012m12` | 1,496 | 36,481 | 37,976 |
 | `2013m1` | 27,045 | 14,655 | 41,700 |
-| `2013m2` | 14,794 | 10,983 | 25,777 |
-| `2013m11` | 25,286 | 9,549 | 34,835 |
 | `2013m12` | 27,352 | 8,052 | 35,403 |
 | `2014m1` | 1,677 | 26,081 | 27,758 |
-| `2014m2` | 1,299 | 31,037 | 32,336 |
-| `2014m11` | 676 | 30,587 | 31,263 |
 | `2014m12` | 885 | 22,377 | 23,262 |
 | `2015m1` | 19,873 | 12,474 | 32,347 |
-| `2015m2` | 19,320 | 10,211 | 29,531 |
 | 2012 | 17,784 | 574,365 | 592,149 |
 | 2013 | 280,475 | 122,612 | 403,087 |
 | 2014 | 9,276 | 344,024 | 353,300 |
@@ -136,19 +128,19 @@ tonnes:
   2012, that the row covers the mainland only (*refere-se apenas ao Continente*)
   and, from 2013 on, that it includes dedicated power plants and cogeneration
   (*centrais dedicadas e cogeração*). The 2014 file has the footnote of 2013, but
-  its total is closer to that of 2012 than to that of 2013. None of the DGEG files
+  its total is nearer to that of 2012 than to that of 2013. None of the DGEG files
   in this repository says why the level changes. The dataset keeps the figures as
   published.
-- **What does not jump.** The sum of the two columns. In every month from 1998,
-  when they start, it equals `Fuelóleo nº3 BTE` + `Fuelóleo nº4 BTE` + `Fuelóleo
-  nº4 ATE` + `Burner's Oil` + `Resíduo AV`; only in 2018 does it leave out
-  `Fuelóleo nº3 BTE`. Do not read one of the two columns alone as a change in
-  demand across these dates.
-- **Seasonally adjusted columns.** Each column is adjusted as one series from
-  1998 on, and part of the jumps goes into the seasonal factors: the factor for
-  electricity is 1.66 in December 2012 and 0.86 in January 2013, but 1.00 and 1.01
-  if the jumps are taken out first. With data to 2026m10, the published values
-  differ from that calculation by, on average over the months of a year:
+- **The sum is not affected.** In every month from 1998, when the two columns
+  start, it equals, to within 1 t, `Fuelóleo nº3 BTE` + `Fuelóleo nº4 BTE` +
+  `Fuelóleo nº4 ATE` + `Burner's Oil` + `Resíduo AV`; only in 2018 does it leave
+  out `Fuelóleo nº3 BTE` (1,374 to 2,327 t a month). Do not read a jump in one of
+  the two columns as a change in demand.
+- **Seasonally adjusted columns.** Part of the jumps goes into the seasonal
+  factors: the factor for electricity is 1.66 in December 2012 and 0.86 in January
+  2013, but 1.00 and 1.01 if the jumps are taken out first. With data to 2026m10,
+  the published values differ from that calculation, on average over the months of
+  a year, by:
   - *electricity generation*: 5% in 2006, 8% in 2007, 13% in 2008, 18 to 21% in
     2009 to 2011, 15% in 2012, 12% in 2013, 9% in 2014, 5% in 2015, 3% in 2016, 2%
     in 2017 and less than 2% in every other year; at most 62%, in December 2009;
@@ -158,9 +150,7 @@ tonnes:
 
   To take the jumps out, the months before each January were shifted, in logs, by
   the difference between the means of the two years. This measures the effect; it
-  is not a corrected series. The 5% rule on annual totals (under "Seasonally
-  adjusted file") does not catch it, because it looks at the median year. No other
-  column is affected.
+  is not a corrected series. No other column is affected.
 
 ### Internal market — other products
 | Column | English | Notes |

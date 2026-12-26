@@ -32,8 +32,10 @@ it in a warning. `build` and
 `refresh` take `--also-to DIR` (or `--also-to '[DIR1,DIR2]'`) to copy the
 outputs and the workbook to other folders as well. The folders must exist; if one
 does not, the command stops before it downloads or writes anything. Put quotes
-around a name that contains a comma: `--also-to "['../a,b',../c]"`. If the option
-is given twice, only the last one counts.
+around a name that contains a comma: `--also-to "['../a,b',../c]"`. In cmd.exe, a
+name with a blank needs double quotes around the brackets:
+`--also-to "[../a,../my folder]"`. If the option is given twice, only the last one
+counts.
 
 Global flags, accepted with any command: `--log-level INFO` (or `DEBUG`) prints
 progress on stderr, and `--log-file run.log` appends a full log.

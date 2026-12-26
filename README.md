@@ -34,16 +34,14 @@ Every column, unit and aggregate is described in the
 (e.g. *Mercado de Aviação* = *Gasolina de aviação* + *Jet*); don't add them
 together with their parts.
 
-Two columns need care: DGEG's split of fuel oil between *Fuelóleo para a produção
+Two columns need care. DGEG's split of fuel oil between *Fuelóleo para a produção
 de energia elétrica* and *Fuelóleo para os restantes setores* changes level in
-January 2013, 2014 and 2015, and its files do not say why. Fuel oil for
-electricity goes from 1,496 t in December 2012 to 27,045 t in January 2013, from
-27,352 t in December 2013 to 1,677 t in January 2014, and from 885 t in
-December 2014 to 19,873 t in January 2015; the other column moves the opposite
-way, and their sum is not affected. The seasonally adjusted versions of both are
-distorted, by up to 21% on average in a year for electricity (2006 to 2017) and up
-to 10% for the other sectors (2010 to date). The figures, month by month and year
-by year, are in the [data dictionary](DATA_DICTIONARY.md) under "Changes of level".
+January 2013, 2014 and 2015 (for electricity, from 1,496 t in December 2012 to
+27,045 t a month later), and its files do not say why. The sum of the two is not
+affected. Their seasonally adjusted versions are distorted: electricity by about 2
+to 21% on average in each year from 2006 to 2017, the other sectors by about 3 to
+10% since 2010. The figures are in the [data dictionary](DATA_DICTIONARY.md) under
+"Changes of level".
 
 Source workbook: [`data/processed/dataset_fuel_sales.xlsx`](data/processed/dataset_fuel_sales.xlsx)
 (one sheet per year). DGEG files as downloaded: [`data/raw/dgeg/`](data/raw/dgeg).
