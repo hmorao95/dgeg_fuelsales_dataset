@@ -34,6 +34,15 @@ Every column, unit and aggregate is described in the
 (e.g. *Mercado de Aviação* = *Gasolina de aviação* + *Jet*); don't add them
 together with their parts.
 
+Two columns need care. DGEG's split of fuel oil between *Fuelóleo para a produção
+de energia elétrica* and *Fuelóleo para os restantes setores* changes level in
+January 2013, 2014 and 2015 (for electricity, from 1,496 t in December 2012 to
+27,045 t a month later), and its files do not say why. The sum of the two is not
+affected. Their seasonally adjusted versions are distorted: electricity by about 2
+to 21% on average in each year from 2006 to 2017, the other sectors by about 3 to
+10% since 2010. The figures are in the [data dictionary](DATA_DICTIONARY.md) under
+"Changes of level".
+
 Source workbook: [`data/processed/dataset_fuel_sales.xlsx`](data/processed/dataset_fuel_sales.xlsx)
 (one sheet per year). DGEG files as downloaded: [`data/raw/dgeg/`](data/raw/dgeg).
 
@@ -114,7 +123,7 @@ uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workboo
 | `--workbook PATH` | `update`, `build`, `refresh` | Source workbook (default `data/processed/dataset_fuel_sales.xlsx`) |
 | `--outputs DIR` | `build`, `refresh` | Output folder (default `outputs`) |
 | `--dest DIR` | `download`, `update`, `refresh` | Download folder (default `data/raw/dgeg`) |
-| `--also-to DIR` | `build`, `refresh` | Copy outputs and workbook to `DIR` too (`'[A,B]'` for several) |
+| `--also-to DIR` | `build`, `refresh` | Copy outputs and workbook to `DIR` too (`'[A,B]'` for several, e.g. `'[../a,../my-paper]'`); the folders must exist |
 | `--log-level LEVEL` | all | `DEBUG`, `INFO`, `WARNING` (default) or `ERROR`, on stderr |
 | `--log-file PATH` | all | Append a full DEBUG log |
 

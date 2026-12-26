@@ -64,7 +64,10 @@ import pandas as pd  # The tabular data type for every output.
 import requests  # HTTP client for the DGEG website.
 from openpyxl.utils import range_boundaries  # "B2:D2" -> column/row bounds.
 from statsmodels.tsa.seasonal import STL  # Seasonal adjustment (loess).
-from wrapkit.cli import run  # Shared python-fire runner (errors -> exit 1).
+from wrapkit.cli import (  # Shared python-fire runner (errors -> exit 1).
+    run,
+    set_parse_fns,
+)
 from wrapkit.log import configure_logging, package_logger  # Shared logging.
 
 if TYPE_CHECKING:
@@ -1167,24 +1170,70 @@ def build(
 # --------------------------------------------------------------------------- #
 
 
+#: ``--also-to`` with several folders, ``[a,b]``. cmd.exe passes the quotes
+#: typed around the brackets on, so they may still be there.
+_FOLDER_LIST = re.compile(r"""(['"]?)\[(.*)\]\1""", re.DOTALL)
+
+#: One folder of the list: in quotes, or as typed up to the next comma.
+_FOLDER = re.compile(r"""\s*(?:"([^"]*)"|'([^']*)'|([^,]*))\s*(?:,|$)""")
+
+
+def _folder_names(text: str) -> list[str]:
+    """
+    Split the text of ``--also-to`` into folder names.
+
+    ``[a,b]`` names two folders. A comma inside a name needs quotes around that
+    name, ``["a,b",c]``. Text without brackets is one folder if there is one of
+    that name; otherwise ``a,b`` counts as a list too. Nothing else in a name
+    has a meaning, so slashes, backslashes, hyphens and blanks stay as typed.
+
+    Args:
+        text (str): The argument as typed.
+
+    Returns:
+        list[str]: The names, without quotes and outer blanks (possibly none).
+    """
+    listed = _FOLDER_LIST.fullmatch(text.strip())
+    if listed is None and text.strip() and Path(text).is_dir():
+        return [text]
+    found = _FOLDER.findall(listed[2] if listed else text)
+    return [name for groups in found if (name := "".join(groups).strip())]
+
+
 def _as_paths(value: str | Path | Iterable[str | Path] | None) -> tuple[Path, ...]:
     """
     Normalise an ``--also-to`` argument.
 
-    Fire passes one folder as a string and several (``--also-to '[a,b]'``) as
-    a list.
+    Fire hands over the text as typed (see :func:`_folder_names`). Folders
+    that do not exist are refused here, before a command does anything, so
+    that a typing error does not leave new outputs without their copies.
 
     Args:
-        value (str | Path | Iterable[str | Path] | None): What Fire passed.
+        value (str | Path | Iterable[str | Path] | None): The text, or folders
+            already split.
 
     Returns:
         tuple[Path, ...]: The folders (empty when none were given).
+
+    Raises:
+        ValueError: If the text names no folder.
+        FileNotFoundError: If a folder named in the text does not exist.
     """
     if value is None:
         return ()
-    if isinstance(value, (str, Path)):
-        return (Path(value),)
-    return tuple(Path(v) for v in value)
+    if isinstance(value, Path):
+        return (value,)
+    if not isinstance(value, str):
+        return tuple(Path(v) for v in value)
+    folders = tuple(map(Path, _folder_names(value)))
+    if not folders:
+        msg = f"--also-to names no folder: {value!r}"
+        raise ValueError(msg)
+    missing = [f"'{folder}'" for folder in folders if not folder.is_dir()]
+    if missing:
+        msg = f"--also-to: folder not found: {', '.join(missing)}"
+        raise FileNotFoundError(msg)
+    return folders
 
 
 def _describe_update(result: UpdateResult) -> str:
@@ -1333,6 +1382,11 @@ class _Cli:
             + "\n"
             + self.build(workbook, outputs, also_to)
         )
+
+
+# Left to itself, Fire turns the folder 2025 into a number, drops what follows a
+# "#", and leaves [../a,../b] unsplit.
+set_parse_fns(_Cli, {"also_to": _as_paths})
 
 
 def main() -> None:

@@ -30,7 +30,12 @@ uv run dgeg-fuelsales build
 everything the workbook needs first. If a month is still missing, `build` names
 it in a warning. `build` and
 `refresh` take `--also-to DIR` (or `--also-to '[DIR1,DIR2]'`) to copy the
-outputs and the workbook to other folders as well.
+outputs and the workbook to other folders as well. The folders must exist; if one
+does not, the command stops before it downloads or writes anything. Put quotes
+around a name that contains a comma: `--also-to "['../a,b',../c]"`. In cmd.exe, a
+name with a blank needs double quotes around the brackets:
+`--also-to "[../a,../my folder]"`. If the option is given twice, only the last one
+counts.
 
 Global flags, accepted with any command: `--log-level INFO` (or `DEBUG`) prints
 progress on stderr, and `--log-file run.log` appends a full log.
@@ -70,7 +75,8 @@ Products that are too short, have gaps or zero months, or fail the
 annual-totals check are left blank; `--log-level INFO` names the products that
 fail the check. The thresholds are {data}`~dgeg_fuelsales.SA_MIN_MONTHS` and
 {data}`~dgeg_fuelsales.SA_MAX_ANNUAL_GAP`. The method is described in the
-[data dictionary](data.md).
+[data dictionary](data.md), which also says by how much changes of level distort
+the adjusted values of the two columns on fuel oil by use.
 
 ## If DGEG changes its file
 
