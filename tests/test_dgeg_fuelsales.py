@@ -739,6 +739,34 @@ def test_build_matches_committed_outputs(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(fresh, committed, check_exact=False, rtol=0, atol=0.2)
 
 
+def test_data_dictionary_fuel_oil_by_use() -> None:
+    """The table on the changes of level quotes the published figures."""
+    ts = pd.read_csv(
+        ROOT / "outputs" / "oil_products_timeseries.csv",
+        encoding="utf-8-sig",
+        index_col="period",
+    )[
+        [
+            "Fuelóleo para a produção de energia elétrica",
+            "Fuelóleo para os restantes setores",
+        ]
+    ]
+    ts["Sum"] = ts.sum(axis=1)
+    years = ts.groupby(ts.index.str[:4]).sum()
+    text = (ROOT / "DATA_DICTIONARY.md").read_text(encoding="utf-8")
+    table = text.split("#### Changes of level", 1)[1].split("\n- **", 1)[0]
+    rows = [
+        line.split("|")[1:-1]
+        for line in table.splitlines()
+        if line[:3] in {"| `", "| 2"}
+    ]
+    assert len(rows) == 16  # two months on each side of three jumps, four years
+    for label, *shown in rows:
+        key = label.strip(" `")
+        figures = ts.loc[key] if "m" in key else years.loc[key]
+        assert [f"{figure:,.0f}" for figure in figures] == [s.strip() for s in shown]
+
+
 # --------------------------------------------------------------------------- #
 # Seasonal adjustment
 # --------------------------------------------------------------------------- #

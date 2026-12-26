@@ -73,7 +73,8 @@ Products that are too short, have gaps or zero months, or fail the
 annual-totals check are left blank; `--log-level INFO` names the products that
 fail the check. The thresholds are {data}`~dgeg_fuelsales.SA_MIN_MONTHS` and
 {data}`~dgeg_fuelsales.SA_MAX_ANNUAL_GAP`. The method is described in the
-[data dictionary](data.md).
+[data dictionary](data.md), which also says by how much changes of level distort
+the adjusted values of the two columns on fuel oil by use.
 
 ## If DGEG changes its file
 
