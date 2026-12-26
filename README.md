@@ -114,7 +114,7 @@ uv run dgeg-fuelsales build --also-to ../dgeg_fuel # also copy outputs + workboo
 | `--workbook PATH` | `update`, `build`, `refresh` | Source workbook (default `data/processed/dataset_fuel_sales.xlsx`) |
 | `--outputs DIR` | `build`, `refresh` | Output folder (default `outputs`) |
 | `--dest DIR` | `download`, `update`, `refresh` | Download folder (default `data/raw/dgeg`) |
-| `--also-to DIR` | `build`, `refresh` | Copy outputs and workbook to `DIR` too (`'[A,B]'` for several) |
+| `--also-to DIR` | `build`, `refresh` | Copy outputs and workbook to `DIR` too (`'[A,B]'` for several, e.g. `'[../a,../my-paper]'`); the folders must exist |
 | `--log-level LEVEL` | all | `DEBUG`, `INFO`, `WARNING` (default) or `ERROR`, on stderr |
 | `--log-file PATH` | all | Append a full DEBUG log |
 

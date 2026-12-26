@@ -30,7 +30,10 @@ uv run dgeg-fuelsales build
 everything the workbook needs first. If a month is still missing, `build` names
 it in a warning. `build` and
 `refresh` take `--also-to DIR` (or `--also-to '[DIR1,DIR2]'`) to copy the
-outputs and the workbook to other folders as well.
+outputs and the workbook to other folders as well. The folders must exist; if one
+does not, the command stops before it downloads or writes anything. Put quotes
+around a name that contains a comma: `--also-to "['../a,b',../c]"`. If the option
+is given twice, only the last one counts.
 
 Global flags, accepted with any command: `--log-level INFO` (or `DEBUG`) prints
 progress on stderr, and `--log-file run.log` appends a full log.

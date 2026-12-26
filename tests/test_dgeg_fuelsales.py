@@ -826,6 +826,128 @@ def test_cli_build(workbook: Path, tmp_path: Path) -> None:
     assert (extra / "oil_products_panel.csv").exists()
 
 
+def cli_build_to(workbook: Path, also_to: str) -> str:
+    """Run ``build --also-to`` from the working directory."""
+    return run_cli("build", "--workbook", str(workbook), "--also-to", also_to)
+
+
+@pytest.mark.parametrize(
+    ("also_to", "folders"),
+    [
+        ("[a,b]", ["a", "b"]),
+        ("[a, b]", ["a", "b"]),
+        ("a,b", ["a", "b"]),
+        ("[a]", ["a"]),
+        ("[../work/a,../work/b]", ["a", "b"]),
+        ("[..\\work\\a,b]", ["a", "b"]),
+        ("[{cwd}/a,{cwd}/sub/x]", ["a", "sub/x"]),
+        ("[my-paper,sub/x]", ["my-paper", "sub/x"]),
+        ("[my folder, ../work/Secção de dados]", ["my folder", "Secção de dados"]),
+        ("[2025,a#b]", ["2025", "a#b"]),
+        ('["../work/x,y","b"]', ["x,y", "b"]),
+        ("['../work/x,y',b]", ["x,y", "b"]),
+        ("'[../work/a,../work/b]'", ["a", "b"]),  # as cmd.exe passes it on
+        ("x,y", ["x,y"]),
+        ("../work/x,y", ["x,y"]),
+        ("{cwd}/my folder", ["my folder"]),
+        ("2025", ["2025"]),
+        ("a#b", ["a#b"]),
+    ],
+)
+def test_cli_also_to_forms(
+    workbook: Path,
+    workdir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    also_to: str,
+    folders: list[str],
+) -> None:
+    """``--also-to`` takes one folder, or several in brackets, however they are named."""
+    if "\\" in also_to and sys.platform != "win32":
+        pytest.skip("a backslash separates folders on Windows only")
+    work = workdir / "work"
+    names = [
+        "a",
+        "b",
+        "sub/x",
+        "my-paper",
+        "my folder",
+        "Secção de dados",
+        "2025",
+        "a#b",
+        "x,y",
+    ]
+    for name in names:
+        (work / name).mkdir(parents=True)
+    monkeypatch.chdir(work)
+    out = cli_build_to(workbook, also_to.replace("{cwd}", str(work)))
+    copies = len(OUTPUT_FILES) + 1  # the outputs and the workbook
+    assert f"{len(OUTPUT_FILES) + len(folders) * copies} files written" in out
+    received = {
+        name: len([p for p in (work / name).iterdir() if p.is_file()]) for name in names
+    }
+    assert received == {name: copies if name in folders else 0 for name in names}
+
+
+@pytest.mark.parametrize(
+    ("text", "names"),
+    [
+        (r"[C:\Users\Zé\my paper,D:\b]", [r"C:\Users\Zé\my paper", r"D:\b"]),
+        ("[C:/a-b,//server/share/c]", ["C:/a-b", "//server/share/c"]),
+        ("[/home/zé/a,/home/zé/l'eau]", ["/home/zé/a", "/home/zé/l'eau"]),
+        (r"""["C:\temp\new",'../b']""", [r"C:\temp\new", "../b"]),
+        (r"C:\temp\new", [r"C:\temp\new"]),
+        ("[a,,b,]", ["a", "b"]),
+    ],
+)
+def test_folder_names(text: str, names: list[str]) -> None:
+    """The text of ``--also-to`` is split as typed, whichever system it names."""
+    assert core._folder_names(text) == names
+
+
+@pytest.mark.parametrize("command", ["build", "refresh"])
+def test_cli_also_to_missing_folder(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    workbook: Path,
+    workdir: Path,
+    command: str,
+) -> None:
+    """A folder that is not there is named before anything is read or written."""
+    monkeypatch.setattr(core, "_get", lambda *_: pytest.fail("downloaded something"))
+    (workdir / "a").mkdir()
+    before = workbook.read_bytes()
+    argv = ["dgeg-fuelsales", command, "--workbook", str(workbook)]
+    monkeypatch.setattr(sys, "argv", [*argv, "--also-to", "[a,../no-such,b c]"])
+    with pytest.raises(SystemExit) as excinfo:
+        core.main()
+    assert excinfo.value.code == 1
+    error = capsys.readouterr().err
+    assert str(Path("../no-such")) in error
+    assert "b c" in error
+    assert not (workdir / "outputs").exists()
+    assert not list((workdir / "a").iterdir())
+    assert workbook.read_bytes() == before
+
+
+@pytest.mark.parametrize("also_to", ["", " ", ",", "[]"])
+def test_cli_also_to_no_folder(workbook: Path, also_to: str) -> None:
+    """An empty ``--also-to`` is refused, not read as the current folder."""
+    with pytest.raises(ValueError, match="names no folder"):
+        cli_build_to(workbook, also_to)
+
+
+def test_cli_refresh_also_to(
+    monkeypatch: pytest.MonkeyPatch, workbook: Path, tmp_path: Path, workdir: Path
+) -> None:
+    """``refresh`` copies to several folders as ``build`` does."""
+    fake_site(monkeypatch, tmp_path, {2025: 12, 2026: 3})
+    for name in ("my-paper", "b"):
+        (workdir / name).mkdir()
+    run_cli("refresh", "--workbook", str(workbook), "--also-to", "[./my-paper,./b]")
+    for name in ("my-paper", "b"):
+        assert len(list((workdir / name).iterdir())) == len(OUTPUT_FILES) + 1
+
+
 def test_cli_update_with_file(workbook: Path, tmp_path: Path) -> None:
     """``update --file`` lists added months and revisions."""
     path = write_dgeg(tmp_path / "f.xlsx", 2026, 3, shift=0.0)

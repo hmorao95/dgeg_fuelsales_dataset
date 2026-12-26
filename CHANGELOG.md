@@ -10,6 +10,16 @@ updates (new months from DGEG) are minor versions.
 
 ### Fixed
 
+- `--also-to` with several folders, as the README shows it (`'[A,B]'`), failed
+  for a folder written with a slash, a backslash, a hyphen or a blank, such as
+  `'[../a,../my-paper]'`, since 1.2.0. The names are now read as typed: a single
+  folder may have a comma in its name (in a list, put quotes around that name),
+  and a folder called `2025` no longer stops with a traceback.
+- `build` and `refresh` name the `--also-to` folder that does not exist and stop
+  before they download or write anything. They used to rebuild `outputs/` first
+  and then stop, on Windows without the name. An empty `--also-to` is refused; it
+  used to mean the current folder. If a command with `--also-to` ended in an
+  error, run it again: the copies in those folders are old.
 - `refresh` and `update` read only DGEG's newest yearly file, so a first run
   in a new year made after January was out never added the November or
   December before it: those months stayed blank in `outputs/`, and most
